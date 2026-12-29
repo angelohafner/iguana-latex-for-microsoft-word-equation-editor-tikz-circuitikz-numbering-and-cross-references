@@ -4,6 +4,10 @@ Write LaTeX in Word, preview the result, and insert it as an inline image. Selec
 
 **Project origin.** This independent Word add-in was inspired by [IguanaTeX, the original LaTeX add-in for Microsoft PowerPoint](https://www.jonathanleroux.org/software/iguanatex/). The idea of rendering LaTeX as an image and reopening its source comes from that workflow. This project implements the workflow separately for Word and adds Word fields for numbering and citations. It has no official affiliation with the IguanaTeX project.
 
+**[Watch the installation and usage tutorials on YouTube](https://www.youtube.com/playlist?list=PLVGxsPiT4zko)**
+
+The first video shows how to install the COM editions of Iguana LaTeX and Python Figures on Windows. The second walks you through an RC circuit report in Word, from numbering and cross-referencing equations to drawing the circuit with Schemdraw and plotting charging curves with Matplotlib.
+
 ## Downloads for Windows
 
 **[Watch the installation tutorial on YouTube](https://youtu.be/YDEP_ucwHxU)** (3 min 17 sec). The video shows how to install the COM edition of Iguana LaTeX for Word on Windows. [Jump to Iguana LaTeX at 0:22](https://youtu.be/YDEP_ucwHxU?t=22).
