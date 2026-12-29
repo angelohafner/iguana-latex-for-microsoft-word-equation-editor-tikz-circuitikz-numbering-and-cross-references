@@ -1,0 +1,63 @@
+# Iguana LaTeX for Microsoft Word
+
+Write LaTeX in Word, preview the result, and insert it as an inline image. Select that image later to edit the original source. The add-in supports equations, TikZ diagrams, CircuitikZ schematics, and Word's native equation numbering and cross-references.
+
+**Project origin.** This independent Word add-in was inspired by [IguanaTeX, the original LaTeX add-in for Microsoft PowerPoint](https://www.jonathanleroux.org/software/iguanatex/). The idea of rendering LaTeX as an image and reopening its source comes from that workflow. This project implements the workflow separately for Word and adds Word fields for numbering and citations. It has no official affiliation with the IguanaTeX project.
+
+**Repository scope.** This public repository contains documentation only. The Word template, editor, installers, and source code are distributed separately. Cloning this repository gives you this guide.
+
+## Try an equation
+
+On the **Iguana LaTeX** tab, choose **New Formula**, paste the following expression, and click **Generate Preview**. Click **Insert** or press **Ctrl + Enter** to place it at the cursor.
+
+```tex
+\frac{-b \pm \sqrt{b^2-4ac}}{2a}
+```
+
+Select the image and choose **Edit Formula** to change the expression, then click **Update**. **Copy LaTeX** copies its source to the clipboard.
+
+Word stores the source in the image's alternative text. Keep the picture inline and preserve that text if you want to edit it later. Readers can see the PNG in a DOCX file without installing the add-in.
+
+## Draw a circuit
+
+Leave **Quick mode** unchecked. Paste the following code into **New Formula** or click **Circuit Example** for a similar starting point.
+
+```tex
+\usepackage[american]{circuitikz}
+\begin{circuitikz}
+  \draw (0,0) to[battery,l=$V$] (0,3)
+    to[R,l=$R$] (4,3)
+    to[C,l=$C$] (4,0) -- (0,0);
+\end{circuitikz}
+```
+
+For a custom preamble, paste a complete, self-contained LaTeX document that produces a single page. Set the font size inside the document when supplying your own document class.
+
+## Number and cite an equation
+
+1. Select the inline image in the document body and click **Number Equation**. Give it a unique ID such as `eq:energy`.
+2. Word centers the image and places the number in parentheses at the right margin on the same line, without underlining.
+3. Place the cursor in your text, click **Cross-reference**, and choose the equation. In the VBA template, enter its number or ID.
+4. After reordering equations, select the document body and press **F9** to refresh the fields. Repeat if a reference appears before its target.
+
+The add-in uses Word's `SEQ` and `REF` fields. Move the entire numbered paragraph to keep the bookmark with the equation. Use plain math or an unnumbered LaTeX environment such as `equation*` to avoid a second number inside the image.
+
+## Windows setup
+
+The add-in was tested with 64-bit Microsoft Word for Windows. It uses the .NET Framework desktop editor. The interface is in English.
+
+If you have the separate template package, extract it to a permanent folder. Keep the `bin` folder beside `IguanaLaTeX.dotm`.
+
+1. Open **File → Options → Add-ins** in Word.
+2. Under **Manage**, choose **Word Add-ins** or **Templates**, then **Go**.
+3. Under **Global templates and add-ins**, click **Add**, select `IguanaLaTeX.dotm`, check its box, and confirm.
+4. Open the **Iguana LaTeX** tab. If the COM edition is already connected, the template hides its duplicate tab.
+
+The template contains unsigned VBA macros and uses an external editor. Follow your organization's macro policy and use only trusted packages and LaTeX input.
+
+| Rendering mode | Requirements | Best for |
+| --- | --- | --- |
+| Quick mode | [WpfMath](https://www.nuget.org/packages/WpfMath/0.13.1) included with the editor | Offline rendering of supported math expressions |
+| Full LaTeX | [Tectonic](https://tectonic-typesetting.github.io/) and [Poppler](https://poppler.freedesktop.org/) | LaTeX packages, TikZ, CircuitikZ, and single-page documents |
+
+For full LaTeX, put `tectonic.exe`, `pdfinfo.exe`, and `pdftoppm.exe` on the Windows PATH or list their absolute paths in `tools.txt` beside `Editor.exe`, one per line. Tectonic may need internet access to download packages on first use.
