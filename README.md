@@ -4,9 +4,32 @@ Write LaTeX in Word, preview the result, and insert it as an inline image. Selec
 
 **Project origin.** This independent Word add-in was inspired by [IguanaTeX, the original LaTeX add-in for Microsoft PowerPoint](https://www.jonathanleroux.org/software/iguanatex/). The idea of rendering LaTeX as an image and reopening its source comes from that workflow. This project implements the workflow separately for Word and adds Word fields for numbering and citations. It has no official affiliation with the IguanaTeX project.
 
+## Install both add-ins on Windows
+
+**[Download Office-Addins-Setup.exe](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/downloads/Office-Addins-Setup.exe)**
+
+One installer adds **Iguana LaTeX** to Word and **Python Figures** to Word, PowerPoint and Excel. Both repositories offer the same file. Run it once per Windows account.
+
+1. Use Windows 10 or 11 x64, 64-bit desktop Office and .NET Framework 4.8. Save your work and close all three Office apps.
+2. Verify the download before opening it. This release is unsigned. Follow your organization's software policy. In PowerShell, run the following command from the download folder and compare the result with the SHA-256 below.
+
+   ~~~powershell
+   Get-FileHash .\Office-Addins-Setup.exe -Algorithm SHA256
+   ~~~
+
+   SHA-256: **3D023F6CEA5E5BB0D4F1B71DF6FE287E8FC409EBC57C8FC1921B5E7C738E7BBA**
+
+3. Open the installer, choose **Next → Install** and stay online. Setup downloads about 108 MB of verified dependencies, including a private Python runtime, Matplotlib, Schemdraw, Tectonic and Poppler. No separate Python or LaTeX setup is required.
+4. Choose **Open the tutorial examples folder** if desired, then **Finish**. You can also find **Tutorial examples** in the Start menu.
+5. Open a blank Word document and check both tabs. Try **Iguana LaTeX → New Formula** in Quick mode. Turn Quick mode off for TikZ and CircuitikZ. The first full render may download more packages. In **Python Figures**, choose **Matplotlib**, press **F5**, then choose **Insert PNG**. Only run trusted code.
+
+If a tab is missing, restart Office and check **File → Options → Add-ins → COM Add-ins → Go**. To uninstall, close Office and remove **Iguana LaTeX and Python Figures** from Windows Installed apps. Setup replaces earlier COM registrations but leaves standalone files in place. To return to a separate COM edition after removal, run its installer again. Disable duplicate native templates if needed.
+
+[Installer source, build instructions and tests](installer/BUILD.md)
+
 **[Watch the installation and usage tutorials on YouTube](https://www.youtube.com/playlist?list=PLVGxsPiT4zko)**
 
-The first video shows how to install the COM editions of Iguana LaTeX and Python Figures on Windows. The second walks you through an RC circuit report in Word, from numbering and cross-referencing equations to drawing the circuit with Schemdraw and plotting charging curves with Matplotlib.
+The playlist covers installation and walks you through an RC circuit report in Word, from numbering and cross-referencing equations to drawing the circuit with Schemdraw and plotting charging curves with Matplotlib.
 
 ## RC circuit tutorial files
 
@@ -22,9 +45,7 @@ The first video shows how to install the COM editions of Iguana LaTeX and Python
 
 In Python Figures, choose **Open .py**, select a script and press **F5**. The Schemdraw example uses the `OUTPUT`, `DPI` and `TRANSPARENT` variables supplied by the add-in.
 
-## Downloads for Windows
-
-**[Watch the installation tutorial on YouTube](https://youtu.be/YDEP_ucwHxU)** (3 min 17 sec). The video shows how to install the COM edition of Iguana LaTeX for Word on Windows. [Jump to Iguana LaTeX at 0:22](https://youtu.be/YDEP_ucwHxU?t=22).
+## Optional standalone downloads for Windows
 
 - **[Word template package (.zip)](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/downloads/IguanaLaTeX-Word-English.zip)** — recommended for installation from Word. Extract the entire archive and keep the editor in the included `bin` folder.
 - [IguanaLaTeX.dotm](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/IguanaLaTeX.dotm) — template only. Use this if you already have the version 2.4 editor installed or the matching `bin` folder beside the template.
@@ -70,7 +91,7 @@ For a custom preamble, paste a complete, self-contained LaTeX document that prod
 
 The add-in uses Word's `SEQ` and `REF` fields. Move the entire numbered paragraph to keep the bookmark with the equation. Use plain math or an unnumbered LaTeX environment such as `equation*` to avoid a second number inside the image.
 
-## Windows setup
+## Standalone Word template setup
 
 The add-in was tested with 64-bit Microsoft Word for Windows. It uses the .NET Framework desktop editor. The interface is in English.
 
