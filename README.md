@@ -6,6 +6,8 @@ Write LaTeX in Word, preview the result, and insert it as an inline image. Selec
 
 ## Downloads for Windows
 
+**[Watch the installation tutorial on YouTube](https://youtu.be/YDEP_ucwHxU)** (3 min 17 sec). The video shows how to install the COM edition of Iguana LaTeX for Word on Windows. [Jump to Iguana LaTeX at 0:22](https://youtu.be/YDEP_ucwHxU?t=22).
+
 - **[Word template package (.zip)](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/downloads/IguanaLaTeX-Word-English.zip)** — recommended for installation from Word. Extract the entire archive and keep the editor in the included `bin` folder.
 - [IguanaLaTeX.dotm](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/IguanaLaTeX.dotm) — template only. Use this if you already have the version 2.4 editor installed or the matching `bin` folder beside the template.
 - [COM add-in package (.zip)](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/downloads/IguanaLaTeX-COM-English.zip) — alternative installation for the current Windows user. Extract the archive, close Word, and run `Install.cmd`. Use `Uninstall.cmd` to remove the COM edition.
