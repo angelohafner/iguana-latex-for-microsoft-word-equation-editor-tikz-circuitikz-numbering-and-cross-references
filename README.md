@@ -4,7 +4,13 @@ Write LaTeX in Word, preview the result, and insert it as an inline image. Selec
 
 **Project origin.** This independent Word add-in was inspired by [IguanaTeX, the original LaTeX add-in for Microsoft PowerPoint](https://www.jonathanleroux.org/software/iguanatex/). The idea of rendering LaTeX as an image and reopening its source comes from that workflow. This project implements the workflow separately for Word and adds Word fields for numbering and citations. It has no official affiliation with the IguanaTeX project.
 
-**Repository scope.** This public repository contains documentation only. The Word template, editor, installers, and source code are distributed separately. Cloning this repository gives you this guide.
+## Downloads for Windows
+
+- **[Word template package (.zip)](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/downloads/IguanaLaTeX-Word-English.zip)** — recommended for installation from Word. Extract the entire archive and keep the editor in the included `bin` folder.
+- [IguanaLaTeX.dotm](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/IguanaLaTeX.dotm) — template only. Use this if you already have the version 2.4 editor installed or the matching `bin` folder beside the template.
+- [COM add-in package (.zip)](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/downloads/IguanaLaTeX-COM-English.zip) — alternative installation for the current Windows user. Extract the archive, close Word, and run `Install.cmd`. Use `Uninstall.cmd` to remove the COM edition.
+
+Choose one edition. Both use the same editor. Quick mode works with the included libraries. Full LaTeX requires Tectonic and Poppler as described under [Windows setup](#windows-setup).
 
 ## Try an equation
 
@@ -31,6 +37,8 @@ Leave **Quick mode** unchecked. Paste the following code into **New Formula** or
 \end{circuitikz}
 ```
 
+![Rendered circuit with a voltage source, resistor and capacitor](Circuito.png)
+
 For a custom preamble, paste a complete, self-contained LaTeX document that produces a single page. Set the font size inside the document when supplying your own document class.
 
 ## Number and cite an equation
@@ -46,7 +54,7 @@ The add-in uses Word's `SEQ` and `REF` fields. Move the entire numbered paragrap
 
 The add-in was tested with 64-bit Microsoft Word for Windows. It uses the .NET Framework desktop editor. The interface is in English.
 
-If you have the separate template package, extract it to a permanent folder. Keep the `bin` folder beside `IguanaLaTeX.dotm`.
+Extract the Word template package to a permanent folder. Keep the `bin` folder beside `IguanaLaTeX.dotm`.
 
 1. Open **File → Options → Add-ins** in Word.
 2. Under **Manage**, choose **Word Add-ins** or **Templates**, then **Go**.
@@ -61,3 +69,13 @@ The template contains unsigned VBA macros and uses an external editor. Follow yo
 | Full LaTeX | [Tectonic](https://tectonic-typesetting.github.io/) and [Poppler](https://poppler.freedesktop.org/) | LaTeX packages, TikZ, CircuitikZ, and single-page documents |
 
 For full LaTeX, put `tectonic.exe`, `pdfinfo.exe`, and `pdftoppm.exe` on the Windows PATH or list their absolute paths in `tools.txt` beside `Editor.exe`, one per line. Tectonic may need internet access to download packages on first use.
+
+## Build and test
+
+Run the following from the repository root on Windows with .NET Framework 4.8 and 64-bit desktop Word.
+
+1. Run `.\Build.ps1` in PowerShell to compile the editor, COM add-in, and test program. The WpfMath assemblies and their [MIT license](bin/LICENSE.txt) are in `bin`.
+2. For the template, run `.\BuildTemplate.ps1` to add the English ribbon to `EnglishBase.dotm` and generate `IguanaLaTeX.dotm`. The base already contains the compiled VBA project. If you edit [IguanaTemplate.bas](IguanaTemplate.bas), replace the corresponding module in the base template using Word's VBA editor and save it before rebuilding.
+3. To run the COM integration test, install the COM edition, configure the full LaTeX tools, and run `.\TestWord.exe`. It creates a temporary document and checks rendering, saved source, alignment, numbering, and cross-references.
+
+The repository includes [a CircuitikZ snippet](Circuito.tex) and [a complete LaTeX example](demo.tex). The files in `downloads` are prebuilt packages. Rebuilding from source updates the working files, not those archives.
