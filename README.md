@@ -53,7 +53,7 @@ Try the built-in **Matplotlib** example. Insert the figure, reopen it with **Edi
 
 All six directions were tested in desktop Office for Windows by saving, reopening and editing the pasted picture. The add-in keeps the width within the available space. Updates replace the picture, so check any animations, effects or links afterward.
 
-**If the code is missing**, check that you installed the COM edition. The optional native VBA add-ins do not embed Python. For an older PowerPoint figure that still opens in the editor, use **Edit Figure → F5 → Update Figure** in the original presentation once before copying. For a picture with no embedded script, use **Open .py** or paste the original code, preview and update it. Exporting a PNG, pasting as a bitmap or clearing the picture title can remove the script.
+**If the code is missing**, check that you installed version 1.1. The [native VBA edition](https://github.com/angelohafner/python-figures-for-microsoft-word-powerpoint-and-excel-matplotlib-and-schemdraw-png-add-ins#optional-standalone-native-add-ins) also supports editing with its updated shared editor. For an older PowerPoint figure that still opens in the editor, use **Edit Figure → F5 → Update Figure** in the original presentation once before copying. For a picture with no embedded script, use **Open .py** or paste the original code, preview and update it. Exporting a PNG, pasting as a bitmap or clearing the picture title can remove the script.
 
 **Before sharing**, remove secrets from the script. Anyone with the file can recover it. External data files and imported packages must be available separately on the computer that runs the code. Only run scripts you trust.
 
