@@ -8,7 +8,7 @@ Write LaTeX in Word, preview the result, and insert it as an inline image. Selec
 
 **[Download Office-Addins-Setup.exe](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/downloads/Office-Addins-Setup.exe)**
 
-Installer **1.2** adds **Iguana LaTeX** to Word and **Python Figures** to Word, PowerPoint and Excel. Both repositories offer the same file. Run it once per Windows account.
+Installer **1.2.1** adds **Iguana LaTeX** to Word and **Python Figures** to Word, PowerPoint and Excel. Both repositories offer the same file. Run it once per Windows account.
 
 1. Use Windows 10 or 11 x64, 64-bit desktop Office and .NET Framework 4.8. Save your work and close all three Office apps.
 2. Verify the download before opening it. This release is unsigned. Follow your organization's software policy. In PowerShell, run the following command from the download folder and compare the result with the SHA-256 below.
@@ -17,7 +17,7 @@ Installer **1.2** adds **Iguana LaTeX** to Word and **Python Figures** to Word, 
    Get-FileHash .\Office-Addins-Setup.exe -Algorithm SHA256
    ~~~
 
-   SHA-256: **680E00E9199751DDADFE1DC63B9765395D4DE8509C68BB628B2CCDBAECAF1253**
+   SHA-256: **439831675D8BF2DD3BFDD3658EE3234D6DF15E19C0250FED2724456528C2D4F4**
 
 3. Open the installer, choose **Next → Install** and stay online. Setup downloads about 108 MB of verified dependencies, including a private Python runtime, Matplotlib, Schemdraw, Tectonic and Poppler. No separate Python or LaTeX setup is required.
 4. Choose **Open the tutorial examples folder** if desired, then **Finish**. You can also find **Tutorial examples** in the Start menu.
@@ -28,6 +28,10 @@ If a tab is missing, restart Office and check **File → Options → Add-ins →
 [Installer source, build instructions and tests](installer/BUILD.md)
 
 ## Edit and copy Python figures
+
+Open **Python Figures → Help** in Word, PowerPoint or Excel, or press **F1** in the Python editor. The offline guide works in English and Portuguese. It includes a first plot, two scripts you can copy and a troubleshooting section. [See the illustrated Python Figures guide on GitHub](https://github.com/angelohafner/python-figures-for-microsoft-word-powerpoint-and-excel-matplotlib-and-schemdraw-png-add-ins#create-a-figure).
+
+For Word equations and references, see [Try an equation](#try-an-equation), [Draw a circuit](#draw-a-circuit) and [Number and cite an equation](#number-and-cite-an-equation).
 
 The combined installer includes the COM edition of **Python Figures 1.2**. The COM and native VBA editions both store the Python script, DPI and transparency with each picture. You can close the file and edit the figure later without a separate `.py` file. Readers can view the picture without the add-in.
 
@@ -110,7 +114,7 @@ In Python Figures, choose **Open .py**, select a script and press **F5**. The Sc
 - [IguanaLaTeX.dotm](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/IguanaLaTeX.dotm) — template only. Use this if you already have the version 2.4 editor installed or the matching `bin` folder beside the template.
 - [COM add-in package (.zip)](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/downloads/IguanaLaTeX-COM-English.zip) — alternative installation for the current Windows user. Extract the archive, close Word, and run `Install.cmd`. Use `Uninstall.cmd` to remove the COM edition.
 
-Choose one edition. Both use the same editor. Quick mode works with the included libraries. Full LaTeX requires Tectonic and Poppler as described under [Windows setup](#windows-setup).
+Choose one edition. Both use the same editor. Quick mode works with the included libraries. Full LaTeX requires Tectonic and Poppler as described under [Standalone Word template setup](#standalone-word-template-setup).
 
 ## Try an equation
 
