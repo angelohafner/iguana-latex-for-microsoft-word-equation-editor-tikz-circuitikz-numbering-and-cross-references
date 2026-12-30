@@ -8,7 +8,7 @@ Write LaTeX in Word, preview the result, and insert it as an inline image. Selec
 
 **[Download Office-Addins-Setup.exe](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/downloads/Office-Addins-Setup.exe)**
 
-One installer adds **Iguana LaTeX** to Word and **Python Figures** to Word, PowerPoint and Excel. Both repositories offer the same file. Run it once per Windows account.
+Installer **1.1** adds **Iguana LaTeX** to Word and **Python Figures** to Word, PowerPoint and Excel. Both repositories offer the same file. Run it once per Windows account.
 
 1. Use Windows 10 or 11 x64, 64-bit desktop Office and .NET Framework 4.8. Save your work and close all three Office apps.
 2. Verify the download before opening it. This release is unsigned. Follow your organization's software policy. In PowerShell, run the following command from the download folder and compare the result with the SHA-256 below.
@@ -17,7 +17,7 @@ One installer adds **Iguana LaTeX** to Word and **Python Figures** to Word, Powe
    Get-FileHash .\Office-Addins-Setup.exe -Algorithm SHA256
    ~~~
 
-   SHA-256: **3D023F6CEA5E5BB0D4F1B71DF6FE287E8FC409EBC57C8FC1921B5E7C738E7BBA**
+   SHA-256: **BE3A895C648118A26099DB80881383098FC3313BAD9431183C7FCD46AEFEFB92**
 
 3. Open the installer, choose **Next → Install** and stay online. Setup downloads about 108 MB of verified dependencies, including a private Python runtime, Matplotlib, Schemdraw, Tectonic and Poppler. No separate Python or LaTeX setup is required.
 4. Choose **Open the tutorial examples folder** if desired, then **Finish**. You can also find **Tutorial examples** in the Start menu.
@@ -26,6 +26,36 @@ One installer adds **Iguana LaTeX** to Word and **Python Figures** to Word, Powe
 If a tab is missing, restart Office and check **File → Options → Add-ins → COM Add-ins → Go**. To uninstall, close Office and remove **Iguana LaTeX and Python Figures** from Windows Installed apps. Setup replaces earlier COM registrations but leaves standalone files in place. To return to a separate COM edition after removal, run its installer again. Disable duplicate native templates if needed.
 
 [Installer source, build instructions and tests](installer/BUILD.md)
+
+## Edit and copy Python figures
+
+The **Python Figures COM add-in** in installer 1.1 stores the Python script, DPI and transparency with each picture. You can close the file and edit the figure later without a separate `.py` file. Readers can view the picture without the add-in.
+
+### Edit a figure
+
+1. Select one picture. In Word, use **In Line with Text**. In Excel, select the picture itself so its sizing handles appear.
+2. Choose **Python Figures → Edit Figure**. Review the restored script before running it. Opening the editor does not run Python.
+3. Change the code and press **F5** to preview. Choose **Update Figure**, then save the Office file.
+
+Try the built-in **Matplotlib** example. Insert the figure, reopen it with **Edit Figure** and change the resistance from `1000` to `2000` ohms. Change the fixed label from `100 ms` to `200 ms` to match. Press **F5** and check the time axis before updating.
+
+### Copy between Word, PowerPoint and Excel
+
+1. Select the picture and press **Ctrl+C**. In Excel, copying a cell range or using **Copy as Picture** can discard the script.
+2. In the destination, click in the Word document, select a PowerPoint slide or choose an Excel cell. Press **Ctrl+V** using the default paste option.
+3. Select the pasted picture and choose **Python Figures → Edit Figure**. Each copy has its own code. Editing the copy leaves the original unchanged.
+
+| Copy from | Tested destinations |
+| --- | --- |
+| Word (.docx) | PowerPoint and Excel |
+| PowerPoint (.pptx) | Word and Excel |
+| Excel (.xlsx) | Word and PowerPoint |
+
+All six directions were tested in desktop Office for Windows by saving, reopening and editing the pasted picture. The add-in keeps the width within the available space. Updates replace the picture, so check any animations, effects or links afterward.
+
+**If the code is missing**, check that you installed the COM edition. The optional native VBA add-ins do not embed Python. For an older PowerPoint figure that still opens in the editor, use **Edit Figure → F5 → Update Figure** in the original presentation once before copying. For a picture with no embedded script, use **Open .py** or paste the original code, preview and update it. Exporting a PNG, pasting as a bitmap or clearing the picture title can remove the script.
+
+**Before sharing**, remove secrets from the script. Anyone with the file can recover it. External data files and imported packages must be available separately on the computer that runs the code. Only run scripts you trust.
 
 [Watch the Windows installation tutorial on YouTube](https://youtu.be/yYLnxWQPEJs) · [Follow the hands-on RC circuit tutorial](https://youtu.be/GgJbzO8BhnE)
 
@@ -43,7 +73,7 @@ The playlist covers installation and walks you through an RC circuit report in W
 | [RC-equation.tex](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/examples/rc-circuit/RC-equation.tex) | Paste the expression into **New Formula** in Iguana LaTeX and select **Quick mode**. |
 | [RC-circuit.py](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/examples/rc-circuit/RC-circuit.py) | Draw the 5 V circuit with a 1 kΩ resistor and a 100 µF capacitor in Schemdraw. |
 | [RC-baseline.py](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/examples/rc-circuit/RC-baseline.py) | Plot the capacitor voltage and locate the 100 ms time constant in Matplotlib. |
-| [compare_rc.py](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/examples/rc-circuit/compare_rc.py) | Use **Replace PNG** to compare the charging curves for 1 kΩ and 2 kΩ. |
+| [compare_rc.py](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/examples/rc-circuit/compare_rc.py) | Use **Edit Figure** to compare the charging curves for 1 kΩ and 2 kΩ. |
 
 In Python Figures, choose **Open .py**, select a script and press **F5**. The Schemdraw example uses the `OUTPUT`, `DPI` and `TRANSPARENT` variables supplied by the add-in.
 
