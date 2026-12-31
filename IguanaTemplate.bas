@@ -89,19 +89,25 @@ Private Function ImageWidth(ByVal path As String) As Long
 End Function
 
 Private Function EditorPath() As String
-    Dim path As String
-    path = Environ$("LOCALAPPDATA") & "\IguanaWord\v2.5\Editor.exe"
-    If Dir$(path) = "" Then path = Environ$("LOCALAPPDATA") & "\OfficeScienceSuite\Iguana\Editor.exe"
-    If Dir$(path) = "" Then path = Environ$("LOCALAPPDATA") & "\IguanaWord\v2.4\Editor.exe"
-    If Dir$(path) = "" Then path = ThisDocument.path & "\bin\Editor.exe"
-    If Dir$(path) = "" Then Err.Raise 5, , "Keep the bin folder next to the Iguana template."
-    EditorPath = path
+    Dim path As Variant, fs As Object
+    Set fs = CreateObject("Scripting.FileSystemObject")
+    For Each path In Array(Environ$("LOCALAPPDATA") & "\IguanaWord\v2.6\Editor.exe", _
+                          Environ$("LOCALAPPDATA") & "\OfficeScienceSuite\Iguana\Editor.exe", _
+                          ThisDocument.path & "\bin\Editor.exe")
+        If fs.FileExists(path) Then
+            If Left$(fs.GetFileVersion(path), 4) = "2.6." Then
+                EditorPath = CStr(path)
+                Exit Function
+            End If
+        End If
+    Next
+    Err.Raise 5, , "Install Iguana LaTeX 2.6 or keep its bin folder next to the Word template."
 End Function
 
 Private Sub Render(ByVal mode As Integer)
     Dim r As Range, dest As Range, pic As InlineShape, data As Variant, raw As String, src As String
     Dim folder As String, fs As Object, code As Long, ratio As Double, quick As Boolean
-    Dim key As String, undo As Boolean, w As Long, splitAt As Long, maxW As Single, clip As Object
+    Dim face As String, key As String, undo As Boolean, w As Long, splitAt As Long, maxW As Single, clip As Object
     On Error GoTo Failed
     Set r = Selection.Range.Duplicate
     ratio = 1
@@ -128,6 +134,7 @@ Private Sub Render(ByVal mode As Integer)
         End If
         raw = data(0) & vbLf & src
         quick = CLng(data(1)) > 0
+        If Left$(pic.Title, 8) = "LaTeX - " Then face = Mid$(pic.Title, 9)
         ratio = pic.Width * 6 / Abs(CLng(data(1)))
         Set r = pic.Range.Duplicate
     End If
@@ -136,6 +143,7 @@ Private Sub Render(ByVal mode As Integer)
     fs.CreateFolder folder
     folder = folder & "\"
     WriteText folder & "input", raw
+    If Len(face) > 0 Then WriteText folder & "font", face
     If quick Then WriteText folder & "quick", "1"
     code = CreateObject("WScript.Shell").Run("""" & EditorPath() & """ """ & Left$(folder, Len(folder) - 1) & """", 1, True)
     If code = 1 Then GoTo Finish
@@ -144,6 +152,7 @@ Private Sub Render(ByVal mode As Integer)
     splitAt = InStr(raw, vbLf)
     w = ImageWidth(folder & "formula.png")
     If ReadText(folder & "engine") = "tex" Then w = -2 * w
+    face = Trim$(ReadText(folder & "font"))
     src = Prefix & Left$(raw, splitAt - 1) & " " & w & " " & ConvertText(Mid$(raw, splitAt + 1), True)
     Application.UndoRecord.StartCustomRecord "Iguana LaTeX"
     undo = True
@@ -151,7 +160,7 @@ Private Sub Render(ByVal mode As Integer)
     dest.Collapse wdCollapseEnd
     Set pic = dest.InlineShapes.AddPicture(folder & "formula.png", False, True, dest)
     pic.AlternativeText = src
-    pic.Title = "LaTeX"
+    pic.Title = IIf(w < 0, "LaTeX - " & face, "LaTeX")
     pic.LockAspectRatio = msoTrue
     maxW = pic.Range.Sections(1).PageSetup.TextColumns(1).Width - 36
     pic.Width = Abs(w) * ratio / 6
@@ -171,7 +180,7 @@ Finish:
     If undo Then Application.UndoRecord.EndCustomRecord
     If Right$(folder, 1) = "\" Then
         Dim item As Variant
-        For Each item In Array("input", "quick", "result", "formula.png", "engine")
+        For Each item In Array("input", "quick", "result", "formula.png", "engine", "font")
             If fs.FileExists(folder & item) Then fs.DeleteFile folder & item
         Next
         RmDir Left$(folder, Len(folder) - 1)

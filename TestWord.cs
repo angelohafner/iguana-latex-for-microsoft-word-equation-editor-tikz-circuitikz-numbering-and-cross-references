@@ -49,6 +49,9 @@ class TestWord {
                     string prior=File.ReadAllText(input);
                     Console.WriteLine(prior);
                     if(i==1 && prior!="14\n"+formula)throw new Exception("Source");
+                    string font=Path.Combine(dir,"font");
+                    if(i==1 && File.ReadAllText(font)!="STIX Two Math")throw new Exception("Font not restored");
+                    if(i==0)File.WriteAllText(font,"STIX Two Math");
                     string tex="14\n"+(i==0?formula:@"\int_0^1 x^2\,dx");
                     File.WriteAllText(input,tex);
                     using(var p=Process.Start("bin\\Editor.exe","\""+dir+"\" --test")){
@@ -58,6 +61,7 @@ class TestWord {
                 });
                 Console.WriteLine(doc.InlineShapes.Count);
                 if(doc.InlineShapes.Count!=1)throw new Exception("Count");
+                if(doc.InlineShapes[1].Title!="LaTeX - STIX Two Math")throw new Exception("Font not stored");
                 if(i==0){
                     doc.InlineShapes[1].Range.Font.Underline=1;
                     plugin.References(false,"eq:teste");

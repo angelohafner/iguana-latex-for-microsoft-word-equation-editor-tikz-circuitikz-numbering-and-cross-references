@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 [assembly:ComVisible(true)]
+[assembly:System.Reflection.AssemblyFileVersion("2.6.0.0")]
 [Guid("B65AD801-ABAF-11D0-BB8B-00A0C90F2744"),InterfaceType(ComInterfaceType.InterfaceIsDual)]
 public interface IDTExtensibility2 {
     [DispId(1)] void OnConnection([MarshalAs(UnmanagedType.IDispatch)] object app,int mode,[MarshalAs(UnmanagedType.IDispatch)] object addin,[MarshalAs(UnmanagedType.SafeArray,SafeArraySubType=VarEnum.VT_VARIANT)] ref Array custom);
@@ -263,6 +264,7 @@ public class Connect : ICommands, IDTExtensibility2, IRibbonExtensibility {
             string input;
             float ratio=1;
             bool quick=false;
+            string font=null;
             if(mode!=0){
                 string msg="Select an inline Iguana formula.";
                 if(range.InlineShapes.Count!=1)throw new Exception(msg);
@@ -274,6 +276,8 @@ public class Connect : ICommands, IDTExtensibility2, IRibbonExtensibility {
                 if(mode==2){Clipboard.SetText(input.Substring(input.IndexOf('\n')+1));return;}
                 int logicalWidth=int.Parse(data[1]);
                 quick=logicalWidth>0;
+                string title=old.Title??"";
+                if(title.StartsWith("LaTeX - ",StringComparison.Ordinal))font=title.Substring(8);
                 ratio=(float)old.Width*6/Math.Abs(logicalWidth);
                 range=old.Range.Duplicate;
             } else {
@@ -285,6 +289,7 @@ public class Connect : ICommands, IDTExtensibility2, IRibbonExtensibility {
                 input="0\n"+(selected.Length==0?@"E=mc^2":selected);
             }
             Directory.CreateDirectory(dir);
+            if(font!=null)File.WriteAllText(Path.Combine(dir,"font"),font);
             if(quick)File.WriteAllText(Path.Combine(dir,"quick"),"");
             File.WriteAllText(Path.Combine(dir,"input"),input);
             string exe=Path.Combine(Path.GetDirectoryName(typeof(Connect).Assembly.Location),"Editor.exe");
@@ -301,6 +306,7 @@ public class Connect : ICommands, IDTExtensibility2, IRibbonExtensibility {
             using(var img=Image.FromFile(png))pixels=img.Width;
             bool tex=File.ReadAllText(Path.Combine(dir,"engine"))=="tex";
             if(tex)pixels*=2;
+            font=File.ReadAllText(Path.Combine(dir,"font")).Trim();
             string metadata=Prefix+output.Substring(0,split)+" "+(tex?-pixels:pixels)+" "+
                 Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(output.Substring(split+1)));
             dynamic undo=word.UndoRecord;
@@ -311,7 +317,7 @@ public class Connect : ICommands, IDTExtensibility2, IRibbonExtensibility {
                 range.Collapse(0);
                 dynamic shape=range.InlineShapes.AddPicture(png,false,true,range);
                 shape.AlternativeText=metadata;
-                shape.Title="LaTeX";
+                shape.Title=tex?"LaTeX - "+font:"LaTeX";
                 shape.LockAspectRatio=-1;
                 dynamic page=range.Sections[1].PageSetup;
                 float available=page.PageWidth-page.LeftMargin-page.RightMargin;

@@ -43,13 +43,38 @@ static class Latex {
             return log;
         }
     }
-    public static string Document(string code,int pt){
+    public const string DefaultFont="Computer Modern";
+    public static readonly string[] Fonts={
+        DefaultFont,"Cambria Math","TeX Gyre Termes Math","TeX Gyre Pagella Math","STIX Two Math","Fira Math"
+    };
+    // Only these trusted constants are ever inserted into a compilation unit.
+    // Font metadata from Word and the per-user preference are never LaTeX input.
+    static string FontSetup(string name,string preamble){
+        string face;
+        switch(name){
+            case DefaultFont:return "";
+            case "Cambria Math":face="Cambria Math";break;
+            case "TeX Gyre Termes Math":face="texgyretermes-math.otf";break;
+            case "TeX Gyre Pagella Math":face="texgyrepagella-math.otf";break;
+            case "STIX Two Math":face="STIXTwoMath-Regular.otf";break;
+            case "Fira Math":face="FiraMath-Regular.otf";break;
+            default:throw new ArgumentException("Choose a math font from the list.");
+        }
+        string packages=Regex.IsMatch(preamble,@"(?m)^[ \t]*\\(?:usepackage|RequirePackage)\s*(?:\[[^\]]*\]\s*)?\{[^}]*\bunicode-math\b")?"":"\\usepackage{unicode-math}\n";
+        return packages+"\\setmathfont{"+face+"}\n";
+    }
+    public static string Document(string code,int pt,string font=DefaultFont){
         string body=code.Trim();
         if(body.Length==0)throw new Exception("Enter LaTeX code.");
-        if(Regex.IsMatch(body,@"(?m)^\s*\\documentclass\b"))
-            return Regex.Replace(body,@"\\begin\{document\}",m=>m.Value+@"\pagestyle{empty}");
+        if(Regex.IsMatch(body,@"(?m)^\s*\\documentclass\b")){
+            var begin=Regex.Match(body,@"(?m)^(?:[^%\r\n]|\\%)*?(?<start>\\begin\{document\})");
+            if(!begin.Success)throw new Exception("Add a document environment to the LaTeX source.");
+            var start=begin.Groups["start"];
+            string head=body.Substring(0,start.Index);
+            return head+"\n"+FontSetup(font,head)+start.Value+@"\pagestyle{empty}"+body.Substring(start.Index+start.Length);
+        }
         string preamble="";
-        var header=Regex.Match(body,@"\A(?:[ \t]*(?:%[^\r\n]*|\\(?:usepackage|RequirePackage|usetikzlibrary|usepgfplotslibrary|pgfplotsset|definecolor|newcommand|renewcommand|tikzset|ctikzset)\b[^\r\n]*)?(?:\r\n|\n|\r))+");
+        var header=Regex.Match(body,@"\A(?:[ \t]*(?:%[^\r\n]*|\\(?:usepackage|RequirePackage|usetikzlibrary|usepgfplotslibrary|pgfplotsset|definecolor|newcommand|renewcommand|tikzset|ctikzset|setmathfont|setmainfont)\b[^\r\n]*)?(?:\r\n|\n|\r))+");
         if(header.Success){preamble=header.Value;body=body.Substring(header.Length).Trim();}
         if(body.StartsWith(@"\begin{document}"))
             body=Regex.Replace(body,@"^\\begin\{document\}|\\end\{document\}\s*$","").Trim();
@@ -65,16 +90,16 @@ static class Latex {
             body="$\\displaystyle "+body+"\n$";
         string packages="";
         foreach(string pkg in new[]{"amsmath","amssymb","xcolor",circuit?"circuitikz":tikz?"tikz":"",plot?"pgfplots":""})
-            if(pkg!="" && !Regex.IsMatch(preamble,@"\\(?:usepackage|RequirePackage)(?:\[[^\]]*\])?\{[^}]*\b"+pkg+@"\b"))
+            if(pkg!="" && (font==DefaultFont || pkg!="amssymb") && !Regex.IsMatch(preamble,@"\\(?:usepackage|RequirePackage)(?:\[[^\]]*\])?\{[^}]*\b"+pkg+@"\b"))
                 packages+="\\usepackage{"+pkg+"}\n";
-        return "\\documentclass{article}\n"+packages+preamble+
+        return "\\documentclass{article}\n"+packages+preamble+FontSetup(font,preamble)+
             "\\pagestyle{empty}\\setlength{\\textwidth}{40cm}\\setlength{\\paperwidth}{46cm}\\setlength{\\paperheight}{50cm}\\setlength{\\textheight}{44cm}\n"+
             "\\begin{document}\n\\fontsize{"+pt+"}{"+(pt+3)+"}\\selectfont\n"+body+"\n\\end{document}";
     }
-    public static byte[] Compile(string folder,string code,int pt){
+    public static byte[] Compile(string folder,string code,int pt,string font=DefaultFont){
         string dir=Directory.CreateDirectory(Path.Combine(folder,Guid.NewGuid().ToString("N"))).FullName;
         try{
-            File.WriteAllText(Path.Combine(dir,"main.tex"),Document(code,pt));
+            File.WriteAllText(Path.Combine(dir,"main.tex"),Document(code,pt,font));
             Run(dir,"tectonic.exe","--untrusted --color never main.tex");
             string details=Run(dir,"pdfinfo.exe","main.pdf");
             if(!Regex.IsMatch(details,@"(?m)^Pages:\s+1\s*$"))throw new Exception("Insert one page at a time.");

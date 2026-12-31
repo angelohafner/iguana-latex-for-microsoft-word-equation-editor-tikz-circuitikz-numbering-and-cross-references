@@ -6,14 +6,14 @@ $root='HKCU:\Software\Classes'
 $addin="HKCU:\Software\Microsoft\Office\Word\Addins\$id"
 $cls="$root\CLSID\$guid"
 $base=Join-Path $env:LOCALAPPDATA 'IguanaWord'
-$dest=Join-Path $base 'v2.5'
+$dest=Join-Path $base 'v2.6'
 $opened=Get-Process WINWORD -ErrorAction SilentlyContinue
 if($opened -and ($Remove -or (Test-Path "$dest\Iguana.dll"))){throw 'Close all Word windows and try again.'}
 if($Remove){
     foreach($key in @($addin,$cls,"$root\$id")){
         if(Test-Path -LiteralPath $key){Remove-Item -LiteralPath $key -Recurse -Force}
     }
-    foreach($dir in $dest,(Join-Path $base 'v2.4'),(Join-Path $base 'v2.3'),(Join-Path $base 'v2.2'),(Join-Path $base 'v2.1'),(Join-Path $base 'v2'),$base){
+    foreach($dir in $dest,(Join-Path $base 'v2.5'),(Join-Path $base 'v2.4'),(Join-Path $base 'v2.3'),(Join-Path $base 'v2.2'),(Join-Path $base 'v2.1'),(Join-Path $base 'v2'),$base){
       foreach($file in 'Iguana.dll','Editor.exe','WpfMath.dll','WpfMath.Shared.dll','LICENSE.txt','tools.txt'){
         $path=Join-Path $dir $file
         if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}

@@ -2,7 +2,9 @@
 
 Write LaTeX in Word, preview the result, and insert it as an inline image. Select that image later to edit the original source. The add-in supports equations, TikZ diagrams, CircuitikZ schematics, and Word's native equation numbering and cross-references.
 
-**[New in Iguana LaTeX 2.5](#number-and-cite-an-equation)** · Word keeps the number vertically centered as you resize a displayed equation. This works in both COM and VBA.
+**[New in Iguana LaTeX 2.6](#choose-a-math-font)** · Choose one of six math fonts, preview a change and save a default for new equations. Both COM and VBA keep the font with the Word image.
+
+[Number an equation and insert cross-references](#number-and-cite-an-equation)
 
 **Project origin.** This independent Word add-in was inspired by [IguanaTeX, the original LaTeX add-in for Microsoft PowerPoint](https://www.jonathanleroux.org/software/iguanatex/). The idea of rendering LaTeX as an image and reopening its source comes from that workflow. This project implements the workflow separately for Word and adds Word fields for numbering and citations. It has no official affiliation with the IguanaTeX project.
 
@@ -10,7 +12,7 @@ Write LaTeX in Word, preview the result, and insert it as an inline image. Selec
 
 **[Download Office-Addins-Setup.exe](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/downloads/Office-Addins-Setup.exe)**
 
-Installer **1.5.2** adds **Iguana LaTeX 2.5** to Word and **Python Figures 1.5.1** to Word, PowerPoint and Excel. Both repositories offer the same file. Run it once per Windows account.
+Installer **1.5.3** adds **Iguana LaTeX 2.6** to Word and **Python Figures 1.5.1** to Word, PowerPoint and Excel. Both repositories offer the same file. Run it once per Windows account.
 
 1. Use Windows 10 or 11 x64, 64-bit desktop Office and .NET Framework 4.8. Save your work and close all three Office apps.
 2. Verify the download before opening it. This release is unsigned. Follow your organization's software policy. In PowerShell, run the following command from the download folder and compare the result with the SHA-256 below.
@@ -19,7 +21,7 @@ Installer **1.5.2** adds **Iguana LaTeX 2.5** to Word and **Python Figures 1.5.1
    Get-FileHash .\Office-Addins-Setup.exe -Algorithm SHA256
    ~~~
 
-   SHA-256: **12C4D2B803318AEFA37BF3CB8F8606B92768439C291EC3B8D5B519D0AF6A5AE9**
+   SHA-256: **F1051ACE23990F9747D5B120346AAF17345810DC88D161C22FB2FA1F46F1B5BF**
 
 3. Open the installer, choose **Next → Install** and stay online. Setup downloads about 108 MB of verified dependencies, including a private Python runtime, Matplotlib, Schemdraw, Tectonic and Poppler. No separate Python or LaTeX setup is required.
 4. Choose **Open the tutorial examples folder** if desired, then **Finish**. You can also find **Tutorial examples** in the Start menu.
@@ -164,7 +166,7 @@ In Python Figures, choose **Open .py**, select a script and press **F5**. The Sc
 ## Optional standalone downloads for Windows
 
 - **[Word template package (.zip)](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/downloads/IguanaLaTeX-Word-English.zip)** — recommended for installation from Word. Extract the entire archive and keep the editor in the included `bin` folder.
-- [IguanaLaTeX.dotm](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/IguanaLaTeX.dotm) — template only. Use this if you already have the version 2.5 or 2.4 editor installed or the matching `bin` folder beside the template.
+- [IguanaLaTeX.dotm](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/IguanaLaTeX.dotm) — template only. Use this if you already have the version 2.6 editor installed or the matching `bin` folder beside the template.
 - [COM add-in package (.zip)](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/downloads/IguanaLaTeX-COM-English.zip) — alternative installation for the current Windows user. Extract the archive, close Word, and run `Install.cmd`. Use `Uninstall.cmd` to remove the COM edition.
 
 Choose one edition. Both use the same editor. Quick mode works with the included libraries. Full LaTeX requires Tectonic and Poppler as described under [Standalone Word template setup](#standalone-word-template-setup).
@@ -180,6 +182,40 @@ On the **Iguana LaTeX** tab, choose **New Formula**, paste the following express
 Select the image and choose **Edit Formula** to change the expression, then click **Update**. **Copy LaTeX** copies its source to the clipboard.
 
 Word stores the source in the image's alternative text. Keep the picture inline and preserve that text if you want to edit it later. Readers can see the PNG in a DOCX file without installing the add-in.
+
+## Choose a math font
+
+1. Choose **Iguana LaTeX → New Formula**, or select the equation image in Word and choose **Edit Formula**.
+2. Clear **Quick mode**. Choose a **Font** next to **Size (pt)**. Changing the font previews the current formula. After changing the code, click **Generate Preview**.
+3. Click **Insert** or **Update**, or press **Ctrl + Enter**. To reuse the selected font for new equations, click **Set as default** before you confirm. Both editions share that preference for your Windows account.
+
+![Iguana LaTeX 2.6 editor with STIX Two Math selected and an RMS voltage formula in the preview](Font-selector.png)
+
+The same expression is shown below in all six fonts. **Computer Modern** is the original default. Select it and click **Set as default** to restore the original behavior.
+
+![Comparison of Computer Modern, Cambria Math, TeX Gyre Termes Math, TeX Gyre Pagella Math, STIX Two Math and Fira Math](Math-fonts.png)
+
+**What travels with the equation?** Word stores the original source in the picture’s alternative text and the font name in its title, for example `LaTeX - STIX Two Math`. Keep both when copying the picture. Use Word’s normal paste and move the whole table to include the number. A saved default only affects new equations. Opening a document leaves its images untouched. For an equation without a recorded font, the editor uses Computer Modern and respects any font commands already in the source.
+
+**Rendering requirements.** Quick mode uses a fixed font. The six choices are available in full LaTeX mode. Tectonic may download packages and fonts the first time you use them. To regenerate a Cambria Math equation, the computer needs Cambria Math installed. The image remains visible without it. The editor applies the selected math font when compiling a temporary document. It keeps the source you typed and leaves the Word text and equation number in their original styles. For a custom preamble that already manages fonts, select Computer Modern to avoid adding a font override.
+
+**Em português** · Desmarque **Quick mode**, escolha a fonte em **Font** e confira a prévia. Use **Ctrl + Enter** para inserir ou atualizar a equação. **Set as default** define a fonte das novas equações no COM e no VBA. Para editar uma equação numerada, selecione a imagem na célula central e clique em **Edit Formula**. As equações existentes mantêm sua própria fonte.
+
+### Font and reference tests in Word for Windows
+
+Both ends used Iguana LaTeX 2.6. Each test created a numbered equation, saved and reopened the document, edited the formula with the other edition and checked the font, original LaTeX and both clickable cross-references after renumbering to **(12)** and reopening the file.
+
+| Math font | COM → VBA | VBA → COM |
+| --- | --- | --- |
+| Computer Modern | Passed | Passed |
+| Cambria Math | Passed | Passed |
+| TeX Gyre Termes Math | Passed | Passed |
+| TeX Gyre Pagella Math | Passed | Passed |
+| STIX Two Math | Passed | Passed |
+| Fira Math | Passed | Passed |
+
+All 12 transfers passed. Ten additional edits passed on copies of older documents. COM and VBA 2.6 each edited equations from COM and VBA 2.4 and 2.5, plus a Quick mode example. The original bookmarks and references still worked. Use 2.6 on both computers to retain the selected font after editing. Older editors may discard the font choice when regenerating a picture.
+
 
 ## Draw a circuit
 
@@ -219,7 +255,7 @@ The equation number uses `SEQ IguanaEq`. The bookmark covers just the parenthesi
 
 **Em português** · Selecione a imagem e clique em **Number Equation** para numerar ou atualizar uma equação antiga. O Word centraliza a equação e alinha o número à direita, na metade da altura da linha. Use **Cross-reference** para citar e **Edit Formula** para alterar a expressão. Ao mover a equação, leve a tabela inteira.
 
-### Compatibility tests in desktop Word for Windows
+### Earlier numbering tests with Iguana LaTeX 2.5
 
 | Created with | Edited in COM 2.5 | Edited in VBA 2.5 |
 | --- | --- | --- |
@@ -259,5 +295,6 @@ Run the following from the repository root on Windows with .NET Framework 4.8 an
 1. Run `.\Build.ps1` in PowerShell to compile the editor, COM add-in, and test program. The WpfMath assemblies and their [MIT license](bin/LICENSE.txt) are in `bin`.
 2. For the template, run `.\BuildTemplate.ps1` to add the English ribbon to `EnglishBase.dotm` and generate `IguanaLaTeX.dotm`. The base already contains the compiled VBA project. If you edit [IguanaTemplate.bas](IguanaTemplate.bas), replace the corresponding module in the base template using Word's VBA editor and save it before rebuilding.
 3. To run the COM integration test, install the COM edition, configure the full LaTeX tools, and run `.\TestWord.exe`. It creates a temporary document and checks rendering, saved source, alignment, numbering, and cross-references.
+4. Run `.\TestFonts.ps1` with the full LaTeX tools available. To test a combined installation, use `.\TestFonts.ps1 -Editor "$env:LOCALAPPDATA\OfficeScienceSuite\Iguana\Editor.exe"`. The script checks all six outputs, source preservation, legacy equations, a custom preamble, Quick mode and fallback behavior.
 
 The repository includes [a CircuitikZ snippet](Circuito.tex) and [a complete LaTeX example](demo.tex). The files in `downloads` are prebuilt packages. Rebuilding from source updates the working files, not those archives.
