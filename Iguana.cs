@@ -54,60 +54,142 @@ public class Connect : ICommands, IDTExtensibility2, IRibbonExtensibility {
     public void NumberEquation(object control){References(false);}
     public void CiteEquation(object control){References(true);}
     const string Tag="IgEq_";
-    static void AlignEquation(dynamic pic,dynamic number){
-        dynamic line=pic.Range;
-        dynamic page=line.Sections[1].PageSetup;
+    // Older releases placed the number next to the inline picture. A 2.5 row
+    // instead anchors the bookmark in the last cell, never on the cell marker.
+    static string NumberKey(dynamic doc,dynamic pic){
+        dynamic r=pic.Range;
+        int p=r.Start, right=-1;
+        if((bool)r.Information[12] && r.Cells[1].ColumnIndex==2){
+            dynamic table=r.Tables[1];
+            if(table.Rows.Count==1 && table.Range.Cells.Count==3 &&
+               table.Cell(1,2).Range.InlineShapes.Count==1)
+                right=table.Cell(1,3).Range.Start;
+        }
+        foreach(dynamic b in doc.Bookmarks){
+            string key=b.Name;
+            if(!key.StartsWith(Tag,StringComparison.Ordinal))continue;
+            dynamic m=b.Range;
+            if(m.Start==right ||
+               (m.Start==p+2 && doc.Range(p+1,p+2).Text=="\t") ||
+               (m.Start==p+3 && doc.Range(p+1,p+3).Text=="  ") ||
+               (m.End==p-1 && doc.Range(p-1,p).Text=="\t"))return key;
+        }
+        return null;
+    }
+    static float TextWidth(dynamic pic){
+        dynamic page=pic.Range.Sections[1].PageSetup;
         float width=page.TextColumns[1].Width;
         if(width<=0 || width>page.PageWidth)width=page.PageWidth-page.LeftMargin-page.RightMargin;
-        if((bool)line.Information[12]) {
-            dynamic cell=line.Cells[1];
-            width=cell.Width-cell.LeftPadding-cell.RightPadding;
+        return width;
+    }
+    static void FormatRow(dynamic row,dynamic pic,dynamic number){
+        float width=TextWidth(pic);
+        float points=number.Font.Size;
+        if(points<6 || points>96)points=12;
+        float side=Math.Min(width/4f,Math.Max(30f,points*(1.5f+0.55f*Math.Max(2,((string)number.Text).Length-2))));
+        row.AllowAutoFit=false;
+        row.Rows.Alignment=0;
+        row.Rows.SetLeftIndent(0f,0);
+        row.Rows.AllowBreakAcrossPages=0;
+        row.Rows.HeightRule=0;
+        row.Borders.Enable=0;
+        row.LeftPadding=0f;row.RightPadding=0f;row.TopPadding=0f;row.BottomPadding=0f;
+        row.Columns[1].SetWidth(side,0);
+        row.Columns[2].SetWidth(width-2*side,0);
+        row.Columns[3].SetWidth(side,0);
+        for(int i=1;i<=3;i++){
+            dynamic cell=row.Cell(1,i);
+            cell.VerticalAlignment=1;
+            dynamic content=cell.Range;
+            dynamic f=content.ParagraphFormat;
+            f.Alignment=i==3?2:1;
+            f.LeftIndent=0f;f.RightIndent=0f;f.FirstLineIndent=0f;
+            f.SpaceBefore=0f;f.SpaceAfter=0f;f.LineSpacingRule=0;
+            f.TabStops.ClearAll();
+            content.Font.Position=0;
+            content.Font.Underline=0;
         }
+        pic.LockAspectRatio=-1;
+        float available=row.Cell(1,2).Width-1f;
+        if(available>0 && pic.Width>available)pic.Width=available;
+        pic.Range.Select();
+    }
+    // Leave surrounding user tables intact. Use the in-cell layout there.
+    static void AlignInCell(dynamic pic,dynamic number){
+        dynamic line=pic.Range,cell=line.Cells[1];
+        float width=cell.Width-cell.LeftPadding-cell.RightPadding;
         dynamic format=line.ParagraphFormat;
-        format.Alignment=0;
-        format.FirstLineIndent=0f;
-        format.LeftIndent=0f;
-        format.RightIndent=0f;
+        format.Alignment=0;format.FirstLineIndent=0f;format.LeftIndent=0f;format.RightIndent=0f;
         format.LineSpacingRule=0;
         format.TabStops.ClearAll();
         format.TabStops.Add(width/2f,1,0);
         format.TabStops.Add(width,2,0);
-        // The tab and inline picture can inherit underlining from the insertion point.
         line.Document.Range(line.Start-1,number.End).Font.Underline=0;
         pic.LockAspectRatio=-1;
         float limit=Math.Max(width*0.2f,width-84f);
         if(pic.Width>limit)pic.Width=limit;
         number.Font.Position=(int)Math.Min(300f,Math.Max(0f,(pic.Height-11f)/2f));
+        pic.Range.Select();
     }
-    static void LayoutNumber(dynamic doc,dynamic pic,string key,bool legacy){
-        dynamic line=pic.Range;
-        int pos=line.Start;
-        if(legacy){
+    static void LayoutNumber(dynamic doc,dynamic pic,string key){
+        bool inCell=pic.Range.Information[12];
+        int pos=pic.Range.Start;
+        bool paired=false;
+        string code=@"SEQ IguanaEq \* ARABIC";
+        if(doc.Bookmarks.Exists(key)){
             dynamic old=doc.Bookmarks[key].Range;
+            if(inCell && pic.Range.Cells[1].ColumnIndex==2){
+                dynamic table=pic.Range.Tables[1];
+                if(table.Rows.Count==1 && table.Range.Cells.Count==3 && table.Cell(1,3).Range.Start==old.Start){
+                    FormatRow(table,pic,old);return;
+                }
+            }
             if(old.End<pos){
+                // Move a legacy left-hand number, retaining any explicit SEQ restart.
+                foreach(dynamic fld in old.Fields)if((int)fld.Type==12)code=((string)fld.Code.Text).Trim();
                 int first=old.Start;
                 if(first>0 && doc.Range(first-1,first).Text=="\u200B")first--;
                 doc.Range(first,pos).Delete();
-                pos=pic.Range.Start;
-            }else doc.Range(pos+1,old.End).Delete();
+            }else{
+                if(old.Start==pos+3)doc.Range(pos+1,pos+3).Text="\t";
+                paired=true;
+            }
         }
+        pos=pic.Range.Start;
+        int start=pos;
         dynamic paragraph=pic.Range.Paragraphs[1].Range;
-        if(pos+1<paragraph.End-1 && doc.Range(pos+1,pos+2).Text!="\r")
-            doc.Range(pos+1,pos+1).InsertAfter("\r");
-        if(pos>paragraph.Start){
-            doc.Range(pos,pos).InsertBefore("\r");
-            pos++;
+        if(paired && pos>paragraph.Start && doc.Range(pos-1,pos).Text=="\t")start--;
+        if(start>paragraph.Start){
+            doc.Range(start,start).InsertBefore("\r");
+            start++;
         }
-        doc.Range(pos,pos).InsertBefore("\t");
-        int end=pic.Range.End;
-        doc.Range(end,end).InsertAfter("\t( )");
-        pos=end+1;
-        dynamic seq=doc.Fields.Add(doc.Range(pos+1,pos+2),-1,@"SEQ IguanaEq \* ARABIC",false);
-        seq.Update();
-        dynamic number=doc.Range(pos,seq.Result.End+2);
-        doc.Bookmarks.Add(key,number);
-        AlignEquation(pic,number);
-        pic.Range.Select();
+        if(start==pic.Range.Start)doc.Range(start,start).InsertBefore("\t");
+        if(!paired){
+            int end=pic.Range.End;
+            doc.Range(end,end).InsertAfter("\t( )");
+            dynamic seq=doc.Fields.Add(doc.Range(end+2,end+3),-1,code,false);
+            seq.Update();
+            doc.Bookmarks.Add(key,doc.Range(end+1,seq.Result.End+2));
+        }
+        dynamic number=doc.Bookmarks[key].Range;
+        int stop=number.End;
+        int paraEnd=pic.Range.Paragraphs[1].Range.End-(inCell?2:1);
+        if(stop<paraEnd)doc.Range(stop,stop).InsertAfter("\r");
+        if(inCell){AlignInCell(pic,number);return;}
+        // Convert in place so Word carries the image metadata, SEQ and bookmark
+        // into the row. Leave a paragraph between otherwise adjoining tables.
+        if(start>0 && doc.Range(start-1,start).Text.EndsWith("\a")){
+            doc.Range(start,start).InsertBefore("\r");start++;stop++;
+        }
+        int limit=stop+1;
+        if(limit<doc.Content.End && (bool)doc.Range(limit,limit).Information[12])limit=stop;
+        dynamic row=doc.Range(start,limit).ConvertToTable(1,1,3);
+        dynamic image=row.Cell(1,2).Range.InlineShapes[1];
+        // Word can expand a bookmark across the entire converted row when the
+        // old separator was two spaces. Anchor just the parenthesized field.
+        dynamic cell=row.Cell(1,3).Range;
+        doc.Bookmarks.Add(key,doc.Range(cell.Start,cell.End-1));
+        FormatRow(row,image,doc.Bookmarks[key].Range);
     }
     internal void References(bool cite,string testName=null){
         try{
@@ -122,7 +204,6 @@ public class Connect : ICommands, IDTExtensibility2, IRibbonExtensibility {
             if(cite && names.Count==0)throw new Exception("Select a formula and click Number Equation first.");
             string suggested="";
             string previous=null;
-            bool legacy=false;
             if(!cite){
                 if(r.InlineShapes.Count!=1)throw new Exception("Select the equation image.");
                 dynamic pic=r.InlineShapes[1];
@@ -132,18 +213,8 @@ public class Connect : ICommands, IDTExtensibility2, IRibbonExtensibility {
                     string code=System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(alt.Substring(Prefix.Length).Split(new[]{' '},3)[2]));
                     suggested=System.Text.RegularExpressions.Regex.Match(code,@"\\label\{([^}]+)\}").Groups[1].Value;
                 }
-                foreach(string name in names){
-                    dynamic mark=doc.Bookmarks[Tag+name].Range;
-                    if(mark.Start==r.End+1 && doc.Range(r.End,mark.Start).Text=="\t"){
-                        previous=name; break;
-                    }
-                    if(mark.End==r.Start-1 && doc.Range(mark.End,r.Start).Text=="\t"){
-                        previous=name;legacy=true;break;
-                    }
-                    if(mark.Start==r.End+2 && doc.Range(r.End,mark.Start).Text=="  "){
-                        previous=name;legacy=true;
-                    }
-                }
+                string existing=NumberKey(doc,pic);
+                if(existing!=null)previous=existing.Substring(Tag.Length);
             }else if(r.Start!=r.End)throw new Exception("Place the cursor where you want to insert the reference.");
             string label=previous??testName;
             if(label==null){
@@ -177,8 +248,7 @@ public class Connect : ICommands, IDTExtensibility2, IRibbonExtensibility {
                     reference.Result.Font.Underline=0;
                     int end=reference.Result.End+1;
                     doc.Range(end,end).Select();
-                }else if(previous!=null && !legacy)AlignEquation(r.InlineShapes[1],doc.Bookmarks[key].Range);
-                else LayoutNumber(doc,r.InlineShapes[1],key,legacy);
+                }else LayoutNumber(doc,r.InlineShapes[1],key);
             }finally{word.UndoRecord.EndCustomRecord();}
         }catch(Exception ex){if(testName!=null)throw;MessageBox.Show(ex.Message,"Iguana LaTeX");}
     }
@@ -250,15 +320,9 @@ public class Connect : ICommands, IDTExtensibility2, IRibbonExtensibility {
                     original.End=shape.Range.Start;
                     original.Delete();
                 }
-                if(mode==1){
-                    foreach(dynamic b in shape.Range.Paragraphs[1].Range.Bookmarks){
-                        string name=b.Name;
-                        if(name.StartsWith(Tag) && b.Range.Start==shape.Range.End+1){
-                            AlignEquation(shape,b.Range);break;
-                        }
-                    }
-                }
-                shape.Range.Select();
+                string key=mode==1?NumberKey(word.ActiveDocument,shape):null;
+                if(key!=null)LayoutNumber(word.ActiveDocument,shape,key);
+                else shape.Range.Select();
             }finally{undo.EndCustomRecord();}
         } catch(Exception ex){if(testEditor!=null)throw;MessageBox.Show(ex.Message,"Iguana LaTeX",MessageBoxButtons.OK,MessageBoxIcon.Information);}
         finally{

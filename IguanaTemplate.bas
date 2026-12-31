@@ -90,7 +90,9 @@ End Function
 
 Private Function EditorPath() As String
     Dim path As String
-    path = Environ$("LOCALAPPDATA") & "\IguanaWord\v2.4\Editor.exe"
+    path = Environ$("LOCALAPPDATA") & "\IguanaWord\v2.5\Editor.exe"
+    If Dir$(path) = "" Then path = Environ$("LOCALAPPDATA") & "\OfficeScienceSuite\Iguana\Editor.exe"
+    If Dir$(path) = "" Then path = Environ$("LOCALAPPDATA") & "\IguanaWord\v2.4\Editor.exe"
     If Dir$(path) = "" Then path = ThisDocument.path & "\bin\Editor.exe"
     If Dir$(path) = "" Then Err.Raise 5, , "Keep the bin folder next to the Iguana template."
     EditorPath = path
@@ -99,7 +101,7 @@ End Function
 Private Sub Render(ByVal mode As Integer)
     Dim r As Range, dest As Range, pic As InlineShape, data As Variant, raw As String, src As String
     Dim folder As String, fs As Object, code As Long, ratio As Double, quick As Boolean
-    Dim b As Bookmark, undo As Boolean, w As Long, splitAt As Long, maxW As Single, clip As Object
+    Dim key As String, undo As Boolean, w As Long, splitAt As Long, maxW As Single, clip As Object
     On Error GoTo Failed
     Set r = Selection.Range.Duplicate
     ratio = 1
@@ -158,10 +160,12 @@ Private Sub Render(ByVal mode As Integer)
         r.End = pic.Range.Start
         r.Delete
     End If
-    For Each b In pic.Range.Paragraphs(1).Range.Bookmarks
-        If Left$(b.Name, 5) = TagEq And b.Range.Start = pic.Range.End + 1 Then AlignPic pic, b.Range
-    Next
-    pic.Range.Select
+    If mode = 1 Then key = NumberKey(pic)
+    If Len(key) > 0 Then
+        LayoutNumber pic, key
+    Else
+        pic.Range.Select
+    End If
 Finish:
     On Error Resume Next
     If undo Then Application.UndoRecord.EndCustomRecord
@@ -178,14 +182,94 @@ Failed:
     Resume Finish
 End Sub
 
-Private Sub AlignPic(ByVal pic As InlineShape, ByVal num As Range)
-    Dim width As Single, pos As Single
-    width = pic.Range.Sections(1).PageSetup.TextColumns(1).Width
-    If pic.Range.Information(wdWithInTable) Then
-        With pic.Range.Cells(1)
-            width = .Width - .LeftPadding - .RightPadding
+Private Function EquationTable(ByVal pic As InlineShape) As Table
+    Dim tbl As Table
+    If Not pic.Range.Information(wdWithInTable) Then Exit Function
+    If pic.Range.Cells(1).ColumnIndex <> 2 Then Exit Function
+    Set tbl = pic.Range.Tables(1)
+    If tbl.Rows.Count <> 1 Or tbl.Range.Cells.Count <> 3 Then Exit Function
+    If tbl.Cell(1, 2).Range.InlineShapes.Count = 1 Then Set EquationTable = tbl
+End Function
+
+Private Function NumberKey(ByVal pic As InlineShape) As String
+    Dim d As Document, b As Bookmark, p As Long, third As Long, tbl As Table
+    Set d = pic.Range.Document
+    p = pic.Range.Start
+    third = -1
+    Set tbl = EquationTable(pic)
+    If Not tbl Is Nothing Then third = tbl.Cell(1, 3).Range.Start
+    For Each b In d.Bookmarks
+        If Left$(b.Name, Len(TagEq)) = TagEq Then
+            If b.Range.Start = third Then
+                NumberKey = b.Name
+            ElseIf b.Range.Start = p + 2 Then
+                If d.Range(p + 1, p + 2).Text = vbTab Then NumberKey = b.Name
+            ElseIf b.Range.Start = p + 3 Then
+                If d.Range(p + 1, p + 3).Text = "  " Then NumberKey = b.Name
+            ElseIf b.Range.End = p - 1 Then
+                If d.Range(p - 1, p).Text = vbTab Then NumberKey = b.Name
+            End If
+            If Len(NumberKey) > 0 Then Exit Function
+        End If
+    Next
+End Function
+
+Private Sub FormatRow(ByVal tbl As Table, ByVal pic As InlineShape, ByVal num As Range)
+    Dim width As Single, side As Single, points As Single, digits As Long, idx As Long
+    With pic.Range.Sections(1).PageSetup
+        width = .TextColumns(1).Width
+        If width <= 0 Or width > .PageWidth Then width = .PageWidth - .LeftMargin - .RightMargin
+    End With
+    points = num.Font.Size
+    If points < 6 Or points > 96 Then points = 12
+    digits = Len(num.Text) - 2
+    If digits < 2 Then digits = 2
+    side = points * (1.5 + 0.55 * digits)
+    If side < 30 Then side = 30
+    If side > width / 4 Then side = width / 4
+    With tbl
+        .AllowAutoFit = False
+        .Rows.Alignment = wdAlignRowLeft
+        .Rows.SetLeftIndent 0, wdAdjustNone
+        .Rows.AllowBreakAcrossPages = False
+        .Rows.HeightRule = wdRowHeightAuto
+        .Borders.Enable = False
+        .LeftPadding = 0
+        .RightPadding = 0
+        .TopPadding = 0
+        .BottomPadding = 0
+        .Columns(1).SetWidth side, wdAdjustNone
+        .Columns(2).SetWidth width - 2 * side, wdAdjustNone
+        .Columns(3).SetWidth side, wdAdjustNone
+    End With
+    For idx = 1 To 3
+        tbl.Cell(1, idx).VerticalAlignment = wdCellAlignVerticalCenter
+        With tbl.Cell(1, idx).Range
+            .Font.Position = 0
+            .Font.Underline = wdUnderlineNone
+            With .ParagraphFormat
+                .Alignment = IIf(idx = 3, wdAlignParagraphRight, wdAlignParagraphCenter)
+                .LeftIndent = 0
+                .RightIndent = 0
+                .FirstLineIndent = 0
+                .SpaceBefore = 0
+                .SpaceAfter = 0
+                .LineSpacingRule = wdLineSpaceSingle
+                .TabStops.ClearAll
+            End With
         End With
-    End If
+    Next
+    pic.LockAspectRatio = msoTrue
+    width = tbl.Cell(1, 2).Width - 1
+    If width > 0 And pic.Width > width Then pic.Width = width
+    pic.Range.Select
+End Sub
+
+Private Sub AlignInCell(ByVal pic As InlineShape, ByVal num As Range)
+    Dim width As Single, pos As Single, maxWidth As Single
+    With pic.Range.Cells(1)
+        width = .Width - .LeftPadding - .RightPadding
+    End With
     With pic.Range.ParagraphFormat
         .Alignment = wdAlignParagraphLeft
         .FirstLineIndent = 0
@@ -196,72 +280,109 @@ Private Sub AlignPic(ByVal pic As InlineShape, ByVal num As Range)
         .TabStops.Add width / 2, wdAlignTabCenter, wdTabLeaderSpaces
         .TabStops.Add width, wdAlignTabRight, wdTabLeaderSpaces
     End With
-    If width > 90 And pic.Width > width - 84 Then pic.Width = width - 84
-    ActiveDocument.Range(pic.Range.Start - 1, num.End).Font.Underline = wdUnderlineNone
+    maxWidth = width - 84
+    If maxWidth < width * 0.2 Then maxWidth = width * 0.2
+    pic.LockAspectRatio = msoTrue
+    If pic.Width > maxWidth Then pic.Width = maxWidth
+    pic.Range.Document.Range(pic.Range.Start - 1, num.End).Font.Underline = wdUnderlineNone
     pos = (pic.Height - 11) / 2
     If pos < 0 Then pos = 0
     If pos > 300 Then pos = 300
     num.Font.Position = Int(pos)
+    pic.Range.Select
+End Sub
+
+Private Sub LayoutNumber(ByVal pic As InlineShape, ByVal key As String)
+    Dim d As Document, tbl As Table, num As Range, para As Range, fld As Field
+    Dim p As Long, first As Long, last As Long, limit As Long, code As String
+    Dim inCell As Boolean, paired As Boolean, image As InlineShape
+    Set d = pic.Range.Document
+    inCell = pic.Range.Information(wdWithInTable)
+    p = pic.Range.Start
+    code = "SEQ IguanaEq \* ARABIC"
+    If d.Bookmarks.Exists(key) Then
+        Set num = d.Bookmarks(key).Range
+        Set tbl = EquationTable(pic)
+        If Not tbl Is Nothing Then
+            If num.Start = tbl.Cell(1, 3).Range.Start Then
+                FormatRow tbl, pic, num
+                Exit Sub
+            End If
+        End If
+        If num.End < p Then
+            For Each fld In num.Fields
+                If fld.Type = wdFieldSequence Then code = Trim$(fld.code.Text)
+            Next
+            first = num.Start
+            If first > 0 Then
+                If d.Range(first - 1, first).Text = ChrW(&H200B) Then first = first - 1
+            End If
+            d.Range(first, p).Delete
+        Else
+            If num.Start = p + 3 Then d.Range(p + 1, p + 3).Text = vbTab
+            paired = True
+        End If
+    End If
+    p = pic.Range.Start
+    first = p
+    Set para = pic.Range.Paragraphs(1).Range
+    If paired And p > para.Start Then
+        If d.Range(p - 1, p).Text = vbTab Then first = first - 1
+    End If
+    If first > para.Start Then
+        d.Range(first, first).InsertBefore vbCr
+        first = first + 1
+    End If
+    If first = pic.Range.Start Then d.Range(first, first).InsertBefore vbTab
+    If Not paired Then
+        p = pic.Range.End
+        d.Range(p, p).InsertAfter vbTab & "( )"
+        Set fld = d.Fields.Add(d.Range(p + 2, p + 3), wdFieldEmpty, code, False)
+        fld.Update
+        d.Bookmarks.Add key, d.Range(p + 1, fld.Result.End + 2)
+    End If
+    Set num = d.Bookmarks(key).Range
+    last = num.End
+    If last < pic.Range.Paragraphs(1).Range.End - IIf(inCell, 2, 1) Then d.Range(last, last).InsertAfter vbCr
+    If inCell Then
+        AlignInCell pic, num
+        Exit Sub
+    End If
+    If first > 0 Then
+        If Right$(d.Range(first - 1, first).Text, 1) = Chr(7) Then
+            d.Range(first, first).InsertBefore vbCr
+            first = first + 1
+            last = last + 1
+        End If
+    End If
+    limit = last + 1
+    If limit < d.Content.End Then
+        If d.Range(limit, limit).Information(wdWithInTable) Then limit = last
+    End If
+    Set tbl = d.Range(first, limit).ConvertToTable(Separator:=wdSeparateByTabs, NumRows:=1, NumColumns:=3)
+    Set image = tbl.Cell(1, 2).Range.InlineShapes(1)
+    Set num = tbl.Cell(1, 3).Range
+    d.Bookmarks.Add key, d.Range(num.Start, num.End - 1)
+    FormatRow tbl, image, d.Bookmarks(key).Range
 End Sub
 
 Public Sub IguanaNumber()
-    Dim d As Document, pic As InlineShape, b As Bookmark, key As String, eqLabel As String
-    Dim n As Long, p As Long, seq As Field, num As Range, undo As Boolean
+    Dim d As Document, pic As InlineShape, key As String, eqLabel As String, undo As Boolean
     On Error GoTo Failed
     Set d = ActiveDocument
     If Selection.InlineShapes.Count <> 1 Or Selection.StoryType <> wdMainTextStory Then Err.Raise 5, , "Select an inline equation in the main body of the document."
     Set pic = Selection.InlineShapes(1)
-    p = pic.Range.Start
-    Application.UndoRecord.StartCustomRecord "Number Equation"
-    undo = True
-    For Each b In d.Bookmarks
-        If Left$(b.Name, 5) = TagEq Then
-            If b.Range.Start = p + 2 Then
-                If d.Range(p + 1, p + 2).Text = vbTab Then
-                    AlignPic pic, b.Range
-                    GoTo Finish
-                End If
-            ElseIf b.Range.End = p - 1 Then
-                If d.Range(p - 1, p).Text = vbTab Then
-                    key = b.Name
-                    n = b.Range.Start
-                    If n > 0 Then
-                        If d.Range(n - 1, n).Text = ChrW(&H200B) Then n = n - 1
-                    End If
-                    d.Range(n, p).Delete
-                    Exit For
-                End If
-            ElseIf b.Range.Start = p + 3 Then
-                If d.Range(p + 1, p + 3).Text = "  " Then
-                    key = b.Name
-                    d.Range(p + 1, b.Range.End).Delete
-                    Exit For
-                End If
-            End If
-        End If
-    Next
+    key = NumberKey(pic)
     If key = "" Then
         eqLabel = Trim$(InputBox("Equation ID (e.g. eq:energy)", "Number Equation"))
-        If eqLabel = "" Then GoTo Finish
+        If eqLabel = "" Then Exit Sub
         key = TagEq & Replace(Replace(Replace(eqLabel, ":", "_"), " ", "_"), "-", "_")
         If Len(key) > 40 Or key Like "*[!a-zA-Z0-9_]*" Then Err.Raise 5, , "Use up to 35 characters without accents."
         If d.Bookmarks.Exists(key) Then Err.Raise 5, , "This ID is already in use."
     End If
-    p = pic.Range.Start
-    If p + 1 < pic.Range.Paragraphs(1).Range.End - 1 Then
-        If d.Range(p + 1, p + 2).Text <> vbCr Then d.Range(p + 1, p + 1).InsertAfter vbCr
-    End If
-    If p > pic.Range.Paragraphs(1).Range.Start Then d.Range(p, p).InsertBefore vbCr
-    p = pic.Range.Start
-    d.Range(p, p).InsertBefore vbTab
-    p = pic.Range.End
-    d.Range(p, p).InsertAfter vbTab & "( )"
-    Set seq = d.Fields.Add(d.Range(p + 2, p + 3), wdFieldEmpty, "SEQ IguanaEq \* ARABIC", False)
-    seq.Update
-    Set num = d.Range(p + 1, seq.Result.End + 2)
-    d.Bookmarks.Add key, num
-    AlignPic pic, num
-    pic.Range.Select
+    Application.UndoRecord.StartCustomRecord "Number Equation"
+    undo = True
+    LayoutNumber pic, key
 Finish:
     If undo Then Application.UndoRecord.EndCustomRecord
     Exit Sub

@@ -2,13 +2,15 @@
 
 Write LaTeX in Word, preview the result, and insert it as an inline image. Select that image later to edit the original source. The add-in supports equations, TikZ diagrams, CircuitikZ schematics, and Word's native equation numbering and cross-references.
 
+**[New in Iguana LaTeX 2.5](#number-and-cite-an-equation)** · Word keeps the number vertically centered as you resize a displayed equation. This works in both COM and VBA.
+
 **Project origin.** This independent Word add-in was inspired by [IguanaTeX, the original LaTeX add-in for Microsoft PowerPoint](https://www.jonathanleroux.org/software/iguanatex/). The idea of rendering LaTeX as an image and reopening its source comes from that workflow. This project implements the workflow separately for Word and adds Word fields for numbering and citations. It has no official affiliation with the IguanaTeX project.
 
 ## Install both add-ins on Windows
 
 **[Download Office-Addins-Setup.exe](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/downloads/Office-Addins-Setup.exe)**
 
-Installer **1.5.1** adds **Iguana LaTeX** to Word and **Python Figures** to Word, PowerPoint and Excel. Both repositories offer the same file. Run it once per Windows account.
+Installer **1.5.2** adds **Iguana LaTeX 2.5** to Word and **Python Figures 1.5.1** to Word, PowerPoint and Excel. Both repositories offer the same file. Run it once per Windows account.
 
 1. Use Windows 10 or 11 x64, 64-bit desktop Office and .NET Framework 4.8. Save your work and close all three Office apps.
 2. Verify the download before opening it. This release is unsigned. Follow your organization's software policy. In PowerShell, run the following command from the download folder and compare the result with the SHA-256 below.
@@ -17,7 +19,7 @@ Installer **1.5.1** adds **Iguana LaTeX** to Word and **Python Figures** to Word
    Get-FileHash .\Office-Addins-Setup.exe -Algorithm SHA256
    ~~~
 
-   SHA-256: **29537FB0E5D38BA673188187627A46CD83F437F09F402D7A6BCFC2FCF1B49375**
+   SHA-256: **12C4D2B803318AEFA37BF3CB8F8606B92768439C291EC3B8D5B519D0AF6A5AE9**
 
 3. Open the installer, choose **Next → Install** and stay online. Setup downloads about 108 MB of verified dependencies, including a private Python runtime, Matplotlib, Schemdraw, Tectonic and Poppler. No separate Python or LaTeX setup is required.
 4. Choose **Open the tutorial examples folder** if desired, then **Finish**. You can also find **Tutorial examples** in the Start menu.
@@ -162,7 +164,7 @@ In Python Figures, choose **Open .py**, select a script and press **F5**. The Sc
 ## Optional standalone downloads for Windows
 
 - **[Word template package (.zip)](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/downloads/IguanaLaTeX-Word-English.zip)** — recommended for installation from Word. Extract the entire archive and keep the editor in the included `bin` folder.
-- [IguanaLaTeX.dotm](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/IguanaLaTeX.dotm) — template only. Use this if you already have the version 2.4 editor installed or the matching `bin` folder beside the template.
+- [IguanaLaTeX.dotm](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/IguanaLaTeX.dotm) — template only. Use this if you already have the version 2.5 or 2.4 editor installed or the matching `bin` folder beside the template.
 - [COM add-in package (.zip)](https://github.com/angelohafner/iguana-latex-for-microsoft-word-equation-editor-tikz-circuitikz-numbering-and-cross-references/raw/refs/heads/main/downloads/IguanaLaTeX-COM-English.zip) — alternative installation for the current Windows user. Extract the archive, close Word, and run `Install.cmd`. Use `Uninstall.cmd` to remove the COM edition.
 
 Choose one edition. Both use the same editor. Quick mode works with the included libraries. Full LaTeX requires Tectonic and Poppler as described under [Standalone Word template setup](#standalone-word-template-setup).
@@ -198,18 +200,43 @@ For a custom preamble, paste a complete, self-contained LaTeX document that prod
 
 ## Number and cite an equation
 
-1. Select the inline image in the document body and click **Number Equation**. Give it a unique ID such as `eq:energy`.
-2. Word centers the image and places the number in parentheses at the right margin on the same line, without underlining.
-3. Place the cursor in your text, click **Cross-reference**, and choose the equation. In the VBA template, enter its number or ID.
-4. After reordering equations, select the document body and press **F9** to refresh the fields. Repeat if a reference appears before its target.
+1. In Word, select the equation image in the main document and click **Iguana LaTeX → Number Equation**. Give it a unique ID such as `eq:energy`. You can also use the command on an existing inline picture.
+2. Place the cursor in your sentence and choose **Cross-reference**. In COM select the equation. In VBA enter its ID or its current number. Word inserts a linked reference such as **(12)**.
+3. To change the math, select the **image in the middle cell** and click **Edit Formula**. You can also drag a corner handle. The number follows the height of the row.
+4. When moving an equation, move its entire table. Select the document body and press **F9** to refresh the fields. Repeat if a reference appears before its target.
 
-The add-in uses Word's `SEQ` and `REF` fields. Move the entire numbered paragraph to keep the bookmark with the equation. Use plain math or an unnumbered LaTeX environment such as `equation*` to avoid a second number inside the image.
+![A matrix with its number vertically centered at the right margin, rendered in Word](Equation-alignment.png)
+
+### How the alignment works
+
+Word places a numbered display equation in a borderless table with one row and three cells. The empty left cell balances the equally wide number cell on the right. This keeps the image centered in the text column. All three cells align vertically to the middle. The row grows with the image and stays together across page breaks. Word's **View Gridlines** can show dotted guides while editing. They do not print.
+
+The equation number uses `SEQ IguanaEq`. The bookmark covers just the parenthesized number, and `REF` links to it. Choose unnumbered LaTeX such as `equation*` to avoid including a second number in the image. The four Python Figures counters remain independent.
+
+**Older documents** · Opening a document leaves existing equations alone. Select a numbered image and click **Number Equation** again to convert the old layout without retyping its ID or rerendering the equation. Confirming an edit also converts the selected numbered equation. The add-in recognizes the previous right-hand tabs, the older two-space separator and numbers previously placed on the left. Repeating the command on a 2.5 row refreshes its layout without adding another number. An unnumbered inline equation stays inline until you request a number.
+
+**Inside an existing user table** · The add-in keeps the original cells and uses the earlier tab layout there. Use an ordinary paragraph outside the table if you want automatic vertical centering.
+
+**Em português** · Selecione a imagem e clique em **Number Equation** para numerar ou atualizar uma equação antiga. O Word centraliza a equação e alinha o número à direita, na metade da altura da linha. Use **Cross-reference** para citar e **Edit Formula** para alterar a expressão. Ao mover a equação, leve a tabela inteira.
+
+### Compatibility tests in desktop Word for Windows
+
+| Created with | Edited in COM 2.5 | Edited in VBA 2.5 |
+| --- | --- | --- |
+| COM 2.4 | Passed | Passed |
+| VBA 2.4 | Passed | Passed |
+| COM 2.5 | Passed | Passed |
+| VBA 2.5 | Passed | Passed |
+
+The eight automated tests opened a saved equation, read its embedded LaTeX, replaced it with a matrix, repeated the numbering command and enlarged the image. Each file retained one sequence field, a two-digit number and two linked references after saving and reopening. The tests checked all 16 references. In the Word PDF exports the centers of the number and image differed by less than 0.5 mm for this example. Actual spacing depends on the document font and image margins.
+
+Separate tests covered the [RC tutorial document](examples/rc-circuit/RC-example.docx), a number at the left, the two-space layout, consecutive equations and equations inside user tables in both editions. Tests called COM commands and VBA macros directly. They did not simulate ribbon clicks.
 
 ## Standalone Word template setup
 
 The add-in was tested with 64-bit Microsoft Word for Windows. It uses the .NET Framework desktop editor. The interface is in English.
 
-Extract the Word template package to a permanent folder. Keep the `bin` folder beside `IguanaLaTeX.dotm`.
+With the combined installer, the optional template is at `%LOCALAPPDATA%\OfficeScienceSuite\Iguana\IguanaLaTeX.dotm`. The installer enables COM. To use VBA instead, disable Iguana LaTeX under **COM Add-ins** before loading the template. For the standalone download, extract the template package to a permanent folder and keep the `bin` folder beside `IguanaLaTeX.dotm`.
 
 1. Open **File → Options → Add-ins** in Word.
 2. Under **Manage**, choose **Word Add-ins** or **Templates**, then **Go**.
